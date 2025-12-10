@@ -118,7 +118,7 @@ async function serviceVoice() {
 
     // نستخدم AI لفهم إذا كانت خدمة تحتاج خطوات إضافية
     statusEl().innerText = "جارٍ تحليل الخدمة...";
-    const aiReply = await askAI(المستخدم قال: "${service}". ما هي البيانات المطلوبة لتنفيذ هذه الخدمة؟ اعد صياغة الجواب القصير بالعربية.);
+    const aiReply = await askAI(`المستخدم قال: "${service}". ما هي البيانات المطلوبة لتنفيذ هذه الخدمة؟ اعد صياغة الجواب القصير بالعربية.`);
     // نجعل الـ AI يرد بصوت (موجز)
     speak(aiReply);
 
@@ -141,7 +141,7 @@ async function serviceVoice() {
           document.getElementById("yearsInput").value = yrs;
 
           // نخبر الـ AI بالمعلومتين ونطلب رسالة تأكيد
-          const confirmText = await askAI(نفّذت تجديد رخصة. رقم: ${lic}, سنوات: ${yrs}. أعد رسالة تأكيد موجزة بالعربية.);
+          const confirmText = await askAI(`نفّذت تجديد رخصة. رقم: ${lic}, سنوات: ${yrs}. أعد رسالة تأكيد موجزة بالعربية.`);
           speak(confirmText);
           alert("تم تنفيذ التجديد (محاكاة): " + lic + " — " + yrs + " سنة");
         } catch (err) {
@@ -150,7 +150,7 @@ async function serviceVoice() {
       };
     } else {
       // خدمة عامة — نطلب من AI خطوات تنفيذية (محاكاة)
-      const execReply = await askAI(نفّذ الخدمة التالية (محاكاة): ${service}. ماذا يجب فعله؟ اجب بموجز.);
+      const execReply = await askAI(`نفّذ الخدمة التالية (محاكاة): ${service}. ماذا يجب فعله؟ اجب بموجز.`);
       speak(execReply);
       alert("تم إرسال طلب الخدمة (محاكاة): " + service);
     }
