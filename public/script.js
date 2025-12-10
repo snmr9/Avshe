@@ -3,29 +3,30 @@
 // يتصل بـ /api/ai على الخادم
 
 const statusEl = () => document.getElementById("status");
-const speak = (text) => {
+
+// دالة التحدث بالعربي فصيح، تحاول اختيار صوت عربي ذكر إن وُجد
+const speak = (text, callback) => {
   const u = new SpeechSynthesisUtterance(text);
   u.lang = "ar-SA";
-  // حاول اختيار صوت ذكر عربي إن وُجد
   const trySetMaleArabic = () => {
     const voices = speechSynthesis.getVoices();
     for (let v of voices) {
       if ((/arabic|arab/gi).test(v.name) || v.lang.startsWith("ar")) {
-        // لا نضمن النوع (ذكر/أنثى)، لكن نفضّل هذا الصوت
         u.voice = v;
         break;
       }
     }
   };
-  // voices may not be loaded immediately
   if (speechSynthesis.getVoices().length === 0) {
     speechSynthesis.onvoiceschanged = trySetMaleArabic;
   } else trySetMaleArabic();
 
+  u.onend = () => { if (callback) callback(); };
   speechSynthesis.cancel();
   speechSynthesis.speak(u);
 };
 
+// دالة الاستماع للصوت مرة واحدة
 function recordVoiceOnce() {
   return new Promise((resolve, reject) => {
     if (!('webkitSpeechRecognition' in window || 'SpeechRecognition' in window)) {
@@ -49,7 +50,6 @@ function recordVoiceOnce() {
 
 // helper: call server AI proxy
 async function askAI(userText, context = []) {
-  // messages: system + history + userText
   const messages = [
     { role: "system", content: "أنت مساعد لإدارة خدمات أبشر. اسأل المستخدم عن البيانات المطلوبة وأدخلها في الحقول المناسبة. كُن موجزاً وواضحاً." },
     ...context,
@@ -62,7 +62,6 @@ async function askAI(userText, context = []) {
   });
   if (!res.ok) throw new Error("AI request failed");
   const data = await res.json();
-  // OpenAI response shape
   const reply = data.choices?.[0]?.message?.content || "";
   return reply;
 }
@@ -73,19 +72,17 @@ async function askAI(userText, context = []) {
 async function loginVoice() {
   try {
     statusEl().innerText = "استمع... قُل رقم الهوية";
-    speak("الرجاء قول رقم الهوية الآن");
+    await new Promise(r => speak("الرجاء قول رقم الهوية الآن", r));
     const id = await recordVoiceOnce();
     document.getElementById("usernameInput").value = id;
 
     statusEl().innerText = "استمع... قُل الرقم السري";
-    speak("الرجاء قول الرقم السري الآن");
+    await new Promise(r => speak("الرجاء قول الرقم السري الآن", r));
     const pass = await recordVoiceOnce();
     document.getElementById("passwordInput").value = pass;
 
-    // (اختياري) يمكن سؤال الـ AI للتأكد أو تسجيل الدخول الوهمي
     statusEl().innerText = "جارٍ التحقق ...";
-    speak("جارٍ التحقق من البيانات. سيتم توجيهك لصفحة رمز التحقق");
-    // تأخير بسيط
+    await new Promise(r => speak("جارٍ التحقق من البيانات. سيتم توجيهك لصفحة رمز التحقق", r));
     setTimeout(()=> {
       window.location.href = "/verify.html";
     }, 900);
@@ -98,10 +95,10 @@ async function loginVoice() {
 async function codeVoice() {
   try {
     statusEl().innerText = "استمع... قُل رمز التحقق";
-    speak("تم إرسال رمز التحقق إلى هاتفك، الرجاء قوله الآن");
+    await new Promise(r => speak("تم إرسال رمز التحقق إلى هاتفك، الرجاء قوله الآن", r));
     const code = await recordVoiceOnce();
     document.getElementById("codeInput").value = code;
-    speak("تم استلام الرمز. سيتم توجيهك للصفحة الرئيسية للخدمات");
+    await new Promise(r => speak("تم استلام الرمز. سيتم توجيهك للصفحة الرئيسية للخدمات", r));
     setTimeout(()=> window.location.href = "/services.html", 700);
   } catch (err) {
     alert("تعذر التعرف على الصوت: " + (err.message || err));
@@ -111,18 +108,15 @@ async function codeVoice() {
 // SERVICES PAGE
 async function serviceVoice() {
   try {
-    speak("ما هي الخدمة التي تريدين تنفيذها؟");
+    await new Promise(r => speak("ما هي الخدمة التي تريدين تنفيذها؟", r));
     statusEl().innerText = "استمع... قُل نوع الخدمة";
     const service = await recordVoiceOnce();
     document.getElementById("serviceInput").value = service;
 
-    // نستخدم AI لفهم إذا كانت خدمة تحتاج خطوات إضافية
     statusEl().innerText = "جارٍ تحليل الخدمة...";
-    const aiReply = await askAI(`المستخدم قال: "${service}". ما هي البيانات المطلوبة لتنفيذ هذه الخدمة؟ اعد صياغة الجواب القصير بالعربية.`);
-    // نجعل الـ AI يرد بصوت (موجز)
-    speak(aiReply);
+    const aiReply = await askAI(المستخدم قال: "${service}". ما هي البيانات المطلوبة لتنفيذ هذه الخدمة؟ اعد صياغة الجواب القصير بالعربية.);
+    await new Promise(r => speak(aiReply, r));
 
-    // تحليل بسيط محلي للـ "تجديد رخصتي"
     if (/جدد|تجديد.*رخص/i.test(service)) {
       const extraDiv = document.getElementById("extraInputs");
       extraDiv.innerHTML = `
@@ -132,26 +126,24 @@ async function serviceVoice() {
       `;
       document.getElementById("voiceRenew").onclick = async () => {
         try {
-          speak("الرجاء قول رقم الرخصة");
+          await new Promise(r => speak("الرجاء قول رقم الرخصة", r));
           const lic = await recordVoiceOnce();
           document.getElementById("licenseInput").value = lic;
 
-          speak("كم سنة تريد التجديد؟");
+          await new Promise(r => speak("كم سنة تريد التجديد؟", r));
           const yrs = await recordVoiceOnce();
           document.getElementById("yearsInput").value = yrs;
 
-          // نخبر الـ AI بالمعلومتين ونطلب رسالة تأكيد
-          const confirmText = await askAI(`نفّذت تجديد رخصة. رقم: ${lic}, سنوات: ${yrs}. أعد رسالة تأكيد موجزة بالعربية.`);
-          speak(confirmText);
+          const confirmText = await askAI(نفّذت تجديد رخصة. رقم: ${lic}, سنوات: ${yrs}. أعد رسالة تأكيد موجزة بالعربية.);
+          await new Promise(r => speak(confirmText, r));
           alert("تم تنفيذ التجديد (محاكاة): " + lic + " — " + yrs + " سنة");
         } catch (err) {
           alert("خطأ في إدخال صوتي: " + (err.message || err));
         }
       };
     } else {
-      // خدمة عامة — نطلب من AI خطوات تنفيذية (محاكاة)
-      const execReply = await askAI(`نفّذ الخدمة التالية (محاكاة): ${service}. ماذا يجب فعله؟ اجب بموجز.`);
-      speak(execReply);
+      const execReply = await askAI(نفّذ الخدمة التالية (محاكاة): ${service}. ماذا يجب فعله؟ اجب بموجز.);
+      await new Promise(r => speak(execReply, r));
       alert("تم إرسال طلب الخدمة (محاكاة): " + service);
     }
   } catch (err) {
@@ -166,7 +158,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const tLogin = document.getElementById("textLogin");
   if (tLogin) tLogin.onclick = () => {
-    // بسيط: يأخذ القيم وينتقل لصفحة التحقق
     const u = document.getElementById("usernameInput").value;
     const p = document.getElementById("passwordInput").value;
     if (!u || !p) { alert("أكمل الحقول"); return; }
