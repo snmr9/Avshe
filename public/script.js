@@ -114,7 +114,7 @@ async function serviceVoice() {
     document.getElementById("serviceInput").value = service;
 
     statusEl().innerText = "جارٍ تحليل الخدمة...";
-    const aiReply = await askAI(المستخدم قال: "${service}". ما هي البيانات المطلوبة لتنفيذ هذه الخدمة؟ اعد صياغة الجواب القصير بالعربية.);
+    const aiReply = await askAI(`المستخدم قال: "${service}". ما هي البيانات المطلوبة لتنفيذ هذه الخدمة؟ اعد صياغة الجواب القصير بالعربية.`);
     await new Promise(r => speak(aiReply, r));
 
     if (/جدد|تجديد.*رخص/i.test(service)) {
@@ -134,7 +134,7 @@ async function serviceVoice() {
           const yrs = await recordVoiceOnce();
           document.getElementById("yearsInput").value = yrs;
 
-          const confirmText = await askAI(نفّذت تجديد رخصة. رقم: ${lic}, سنوات: ${yrs}. أعد رسالة تأكيد موجزة بالعربية.);
+          const confirmText = await askAI(`نفّذت تجديد رخصة. رقم: ${lic}, سنوات: ${yrs}. أعد رسالة تأكيد موجزة بالعربية.`);
           await new Promise(r => speak(confirmText, r));
           alert("تم تنفيذ التجديد (محاكاة): " + lic + " — " + yrs + " سنة");
         } catch (err) {
@@ -142,7 +142,7 @@ async function serviceVoice() {
         }
       };
     } else {
-      const execReply = await askAI(نفّذ الخدمة التالية (محاكاة): ${service}. ماذا يجب فعله؟ اجب بموجز.);
+      const execReply = await askAI(`نفّذ الخدمة التالية (محاكاة): ${service}. ماذا يجب فعله؟ اجب بموجز.`);
       await new Promise(r => speak(execReply, r));
       alert("تم إرسال طلب الخدمة (محاكاة): " + service);
     }
